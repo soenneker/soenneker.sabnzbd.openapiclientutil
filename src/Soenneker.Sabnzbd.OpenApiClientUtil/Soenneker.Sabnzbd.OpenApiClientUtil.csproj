@@ -47,6 +47,6 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Sabnzbd.HttpClients" Version="11.0.117" />
-        <PackageReference Include="Soenneker.Sabnzbd.OpenApiClient" Version="11.0.49" />
+        <PackageReference Include="Soenneker.Sabnzbd.OpenApiClient" Version="11.0.50" />
     </ItemGroup>
 </Project>
