@@ -21,11 +21,12 @@ public sealed class SabnzbdOpenApiClientUtil : ISabnzbdOpenApiClientUtil
 
     public SabnzbdOpenApiClientUtil(ISabnzbdOpenApiHttpClient httpClientUtil, IConfiguration configuration)
     {
-        _client = new AsyncSingleton<SabnzbdOpenApiClient>(async token =>
+        _client = new AsyncSingleton<SabnzbdOpenApiClient>((httpClientUtil, configuration), static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token).NoSync();
+            var (clientProvider, config) = ((ISabnzbdOpenApiHttpClient, IConfiguration))state;
+            HttpClient httpClient = await clientProvider.Get(token).NoSync();
 
-            string apiKey = configuration.GetStringStrict("Sabnzbd:ApiKey");
+            string apiKey = config.GetStringStrict("Sabnzbd:ApiKey");
             Uri baseAddress = httpClient.BaseAddress ?? throw new InvalidOperationException("The SABnzbd HTTP client must have a base address.");
 
             var requestAdapter = new HttpClientRequestAdapter(new SabnzbdApiKeyAuthenticationProvider(apiKey, baseAddress), httpClient: httpClient);
