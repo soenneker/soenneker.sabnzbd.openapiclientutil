@@ -44,6 +44,21 @@ public sealed class SabnzbdApiKeyAuthenticationProvider : IAuthenticationProvide
             !string.Equals(uri.Authority, _allowedAuthority, StringComparison.OrdinalIgnoreCase))
             return Task.CompletedTask;
 
+        if ((uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && uri.UserInfo.Length == 0)
+        {
+            ReadOnlySpan<char> absolute = uri.AbsoluteUri;
+            int fragment = absolute.IndexOf('#');
+            ReadOnlySpan<char> address = fragment < 0 ? absolute : absolute[..fragment];
+            int queryStart = address.IndexOf('?');
+            if (queryStart < 0 || queryStart == address.Length - 1 || address[queryStart + 1] != '?')
+            {
+                bool hasQuery = queryStart >= 0 && queryStart < address.Length - 1;
+                ReadOnlySpan<char> prefix = hasQuery ? address : address.TrimEnd('?');
+                request.URI = new Uri(string.Concat(prefix, hasQuery ? "&" : "?", _apiKeyParameter, absolute[address.Length..]));
+                return Task.CompletedTask;
+            }
+        }
+
         var builder = new UriBuilder(uri);
         string query = uri.Query.TrimStart('?');
 

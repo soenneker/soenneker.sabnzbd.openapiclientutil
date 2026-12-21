@@ -51,6 +51,27 @@ public sealed class SabnzbdOpenApiClientUtilTests : HostedUnitTest
     }
 
     [Test]
+    public async ValueTask Authentication_preserves_existing_parameters_and_fragments(CancellationToken cancellationToken)
+    {
+        var origin = new Uri("https://example.invalid:8443/");
+        var provider = new SabnzbdApiKeyAuthenticationProvider("a+b &?", origin);
+        foreach (string suffix in new[] { "", "?", "#part?1", "?mode=a%20b#part", "??mode=x", "?x=1&x=2", "?x=?#part" })
+        {
+            var uri = new Uri(origin, "a%2Fb/api" + suffix);
+            var request = new RequestInformation { URI = uri };
+            string query = uri.Query.TrimStart('?');
+            var expected = new UriBuilder(uri)
+            {
+                Query = (query.Length == 0 ? "" : query + "&") + "apikey=a%2Bb%20%26%3F"
+            };
+
+            await provider.AuthenticateRequestAsync(request, cancellationToken: cancellationToken);
+
+            await Assert.That(request.URI.AbsoluteUri).IsEqualTo(expected.Uri.AbsoluteUri);
+        }
+    }
+
+    [Test]
     public async ValueTask Get_returns_generated_client(CancellationToken cancellationToken)
     {
         SabnzbdOpenApiClient client = await _openapiclientutil.Get(cancellationToken: cancellationToken);
